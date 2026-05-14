@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SalesPulse — Analytics Dashboard v2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0d14;--bg2:#111520;--bg3:#181d2c;--card:#1a2035;--card2:#1f2640;
+  --border:#2a3352;--border2:#3a4a6e;
+  --text:#e8edf8;--text2:#8a9cc4;--text3:#5a6d95;
+  --accent:#4f8ef7;--accent2:#7b5cf5;--accent3:#00d4aa;--accent4:#f97316;--accent5:#f43f5e;
+  --green:#22d3a0;--yellow:#f59e0b;--red:#f43f5e;
+}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:220px;min-width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.logo{padding:20px;border-bottom:1px solid var(--border)}
+.logo-title{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:3px;letter-spacing:.5px}
+.nav{padding:12px 0;flex:1;overflow-y:auto}
+.nav-label{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);padding:8px 20px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;position:relative;user-select:none}
+.nav-item:hover{color:var(--text);background:rgba(79,142,247,.07)}
+.nav-item.active{color:var(--accent);background:rgba(79,142,247,.12)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--accent);border-radius:0 3px 3px 0}
+.nav-icon{font-size:15px;width:20px;text-align:center}
+.sidebar-bottom{padding:14px 20px;border-top:1px solid var(--border)}
+.sidebar-bottom label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:6px}
+.sidebar-bottom select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:7px 8px;cursor:pointer;outline:none;font-family:inherit;margin-bottom:10px}
+.sidebar-bottom select:focus{border-color:var(--accent)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:54px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:10px;background:var(--bg2);flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600;flex:1}
+.topbar-sub{font-size:11px;color:var(--text3)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{opacity:.88}
+.btn-success{background:rgba(34,211,160,.2);color:var(--green);border:1px solid rgba(34,211,160,.3)}
+.btn-success:hover{background:rgba(34,211,160,.3)}
+.btn-danger{background:rgba(244,63,94,.15);color:var(--red);border:1px solid rgba(244,63,94,.25)}
+.btn-danger:hover{background:rgba(244,63,94,.25)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text)}
+.content{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;overflow:hidden;transition:border-color .2s}
+.kpi-card:hover{border-color:var(--border2)}
+.kpi-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.blue::after{background:var(--accent)}
+.kpi-card.green::after{background:var(--green)}
+.kpi-card.orange::after{background:var(--accent4)}
+.kpi-card.purple::after{background:var(--accent2)}
+.kpi-card.red::after{background:var(--red)}
+.kpi-label{font-size:10px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+.kpi-value{font-size:22px;font-weight:700;line-height:1;margin-bottom:5px;color:var(--text)}
+.kpi-meta{font-size:11px;color:var(--text3)}
+.kpi-icon{position:absolute;right:12px;top:12px;font-size:20px;opacity:.12}
+
+/* PANELS */
+.row2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.panel-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.panel-title{font-size:13px;font-weight:600;letter-spacing:.2px}
+.panel-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.chart-wrap{position:relative}
+
+/* TABLE */
+.table-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.search-input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;padding:7px 12px;outline:none;font-family:inherit;width:220px;transition:border-color .2s}
+.search-input:focus{border-color:var(--accent)}
+.search-input::placeholder{color:var(--text3)}
+.filter-select{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:12px;padding:7px 10px;outline:none;font-family:inherit;cursor:pointer}
+.filter-select:focus{border-color:var(--accent)}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:var(--text3);font-weight:500;text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-size:10px;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;cursor:pointer;user-select:none;transition:color .15s}
+th:hover{color:var(--text2)}
+th.sort-asc::after{content:' ▲';color:var(--accent)}
+th.sort-desc::after{content:' ▼';color:var(--accent)}
+td{padding:8px 10px;border-bottom:1px solid rgba(42,51,82,.4);color:var(--text2)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(79,142,247,.04);color:var(--text)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:500}
+.bg{background:rgba(34,211,160,.15);color:var(--green)}
+.by{background:rgba(245,158,11,.15);color:var(--yellow)}
+.br{background:rgba(244,63,94,.15);color:var(--red)}
+.bb{background:rgba(79,142,247,.15);color:var(--accent)}
+.action-btn{background:transparent;border:none;cursor:pointer;font-size:13px;padding:3px 6px;border-radius:4px;transition:background .15s;opacity:.6}
+.action-btn:hover{opacity:1;background:rgba(255,255,255,.06)}
+.pagination{display:flex;align-items:center;gap:6px;margin-top:12px;justify-content:flex-end}
+.page-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .15s;font-family:inherit}
+.page-btn:hover{border-color:var(--border2);color:var(--text)}
+.page-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.page-info{font-size:12px;color:var(--text3)}
+
+/* PROGRESS BAR */
+.prog-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.prog-label{font-size:12px;color:var(--text2);width:90px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog-bar-bg{flex:1;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.prog-bar-fill{height:100%;border-radius:3px;transition:width .6s ease}
+.prog-val{font-size:11px;color:var(--text2);width:60px;text-align:right;flex-shrink:0}
+
+/* NOTIF */
+.notif{background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.25);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px}
+.notif-success{background:rgba(34,211,160,.1);border-color:rgba(34,211,160,.25);color:var(--green)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(2px)}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:24px;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:20px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.form-input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:9px 12px;outline:none;font-family:inherit;transition:border-color .2s;width:100%}
+.form-input:focus{border-color:var(--accent)}
+.form-input option{background:var(--bg3)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.delete-confirm{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.2);border-radius:10px;padding:14px;margin-bottom:16px;font-size:13px;color:var(--text2)}
+
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .row2,.row3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-title"><div class="logo-dot"></div> SalesPulse</div>
+      <div class="logo-sub">Analytics Dashboard v2</div>
+    </div>
+    <div class="nav">
+      <div class="nav-label">Navigation</div>
+      <div class="nav-item active" onclick="showPage('overview',this)"><span class="nav-icon">📊</span> Overview</div>
+      <div class="nav-item" onclick="showPage('products',this)"><span class="nav-icon">📦</span> Products</div>
+      <div class="nav-item" onclick="showPage('regions',this)"><span class="nav-icon">🗺️</span> Regions</div>
+      <div class="nav-item" onclick="showPage('records',this)"><span class="nav-icon">📋</span> Records</div>
+    </div>
+    <div class="sidebar-bottom">
+      <label>Year</label>
+      <select id="yearFilter" onchange="applyFilters()">
+        <option value="all">All Years</option>
+      </select>
+      <label>Segment</label>
+      <select id="segFilter" onchange="applyFilters()">
+        <option value="all">All Segments</option>
+        <option value="Consumer">Consumer</option>
+        <option value="Corporate">Corporate</option>
+        <option value="Home Office">Home Office</option>
+      </select>
+      <label>Category</label>
+      <select id="catFilter" onchange="applyFilters()">
+        <option value="all">All Categories</option>
+        <option value="Furniture">Furniture</option>
+        <option value="Technology">Technology</option>
+        <option value="Office Supplies">Office Supplies</option>
+      </select>
+      <label>Region</label>
+      <select id="regFilter" onchange="applyFilters()">
+        <option value="all">All Regions</option>
+        <option value="West">West</option>
+        <option value="East">East</option>
+        <option value="Central">Central</option>
+        <option value="South">South</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="pageTitle">Overview</div>
+        <div class="topbar-sub" id="pageSubtitle">Loading data...</div>
+      </div>
+      <!-- Change 1: Removed Load CSV button, kept only Export -->
+      <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+        <span id="rowCount" style="font-size:12px;color:var(--text3)"></span>
+        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+      <div class="empty-state" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;color:var(--text3)">
+        <div style="font-size:48px;opacity:.4">📈</div>
+        <div style="font-size:16px;color:var(--text2);font-weight:500">Connecting to API...</div>
+        <div style="font-size:13px;color:var(--text3);text-align:center">Fetching data from <strong style="color:var(--text2)">localhost:5000</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modalTitle">Add Record</div>
+    <div class="modal-sub" id="modalSub">Fill in the details below</div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+let ALL_DATA = [];
+let FILTERED = [];
+let charts = {};
+let currentPage = 'overview';
+let sortCol = null;
+let sortDir = 'asc';
+let searchQuery = '';
+let tableFilter = 'all';
+let currentPageNum = 1;
+const PAGE_SIZE = 50;
+let idCounter = 90000;
+
+const fmt = v => '$' + (v >= 1000000 ? (v/1000000).toFixed(2)+'M' : v >= 1000 ? (v/1000).toFixed(1)+'K' : v.toFixed(0));
+const pct = v => (v*100).toFixed(1)+'%';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const CAT_COLORS = {'Furniture':'#4f8ef7','Technology':'#7b5cf5','Office Supplies':'#22d3a0'};
+const REG_COLORS = {'West':'#4f8ef7','East':'#22d3a0','Central':'#f97316','South':'#f43f5e'};
+
+// ── Change 2: API constant + fetchFromAPI() replacing loadCSV() ──
+const API = 'http://localhost:5000/api';
+
+async function fetchFromAPI() {
+  const yr  = document.getElementById('yearFilter').value;
+  const seg = document.getElementById('segFilter').value;
+  const cat = document.getElementById('catFilter').value;
+  const reg = document.getElementById('regFilter').value;
+
+  const params = new URLSearchParams({
+    year: yr, segment: seg, category: cat, region: reg
+  });
+
+  const [summaryRes, recordsRes] = await Promise.all([
+    fetch(`${API}/summary?${params}`),
+    fetch(`${API}/records?${params}`)
+  ]);
+
+  const summary = await summaryRes.json();
+  const { records } = await recordsRes.json();
+
+  // populate year filter on first load
+  if (document.getElementById('yearFilter').options.length <= 1) {
+    const sel = document.getElementById('yearFilter');
+    summary.years.forEach(y => sel.innerHTML += `<option value="${y}">${y}</option>`);
+  }
+
+  // Map API response to the same shape as ALL_DATA
+  ALL_DATA = records.map((r, i) => ({
+    _id: i,
+    orderId: r['Order ID'] || '',
+    date: r['Order Date'] || '',
+    year: r['Order Date'] ? parseInt(r['Order Date'].split('/')[2]) : 0,
+    month: r['Order Date'] ? parseInt(r['Order Date'].split('/')[0]) : 0,
+    segment: r['Segment'] || '',
+    state: r['State'] || '',
+    region: r['Region'] || '',
+    category: r['Category'] || '',
+    subCategory: r['Sub-Category'] || '',
+    product: r['Product Name'] || '',
+    sales: parseFloat(r['Sales']) || 0,
+    quantity: parseInt(r['Quantity']) || 0,
+    discount: parseFloat(r['Discount']) || 0,
+    profit: parseFloat(r['Profit']) || 0
+  }));
+
+  FILTERED = [...ALL_DATA];
+  document.getElementById('rowCount').textContent =
+    ALL_DATA.length.toLocaleString() + ' of ' + summary.total_records.toLocaleString() + ' records';
+
+  currentPageNum = 1;
+  renderPage(currentPage);
+}
+
+// On page load
+window.addEventListener('DOMContentLoaded', fetchFromAPI);
+
+// ── Change 3: applyFilters() now calls fetchFromAPI() ──
+function applyFilters() {
+  currentPageNum = 1;
+  fetchFromAPI();
+}
+
+// ── PAGE ROUTER ──
+function showPage(page, el) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const titles = {overview:'Overview',products:'Products',regions:'Regions',records:'Records'};
+  const subs = {overview:'Revenue, profit and key metrics',products:'Top products and categories',regions:'Geographic performance breakdown',records:'Full data — search, sort, add, edit, delete'};
+  document.getElementById('pageTitle').textContent = titles[page];
+  document.getElementById('pageSubtitle').textContent = subs[page];
+  searchQuery = ''; tableFilter = 'all'; sortCol = null; currentPageNum = 1;
+  if (FILTERED.length) renderPage(page);
+}
+
+function renderPage(page) {
+  Object.values(charts).forEach(c => { try{c.destroy()}catch(e){} });
+  charts = {};
+  if (page === 'overview') renderOverview();
+  else if (page === 'products') renderProducts();
+  else if (page === 'regions') renderRegions();
+  else if (page === 'records') renderRecords();
+}
+
+function kpiHTML(color, icon, label, value, meta) {
+  return `<div class="kpi-card ${color}"><div class="kpi-icon">${icon}</div><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div><div class="kpi-meta">${meta}</div></div>`;
+}
+
+// ── OVERVIEW ──
+function renderOverview() {
+  const d = FILTERED;
+  const totalSales = d.reduce((s,r) => s+r.sales, 0);
+  const totalProfit = d.reduce((s,r) => s+r.profit, 0);
+  const totalOrders = new Set(d.map(r => r.orderId)).size;
+  const avgOrder = totalSales / (totalOrders || 1);
+  const profitMargin = totalSales ? (totalProfit / totalSales) * 100 : 0;
+
+  const byMonth = {};
+  d.forEach(r => {
+    if (!byMonth[r.month]) byMonth[r.month] = {sales:0,profit:0};
+    byMonth[r.month].sales += r.sales;
+    byMonth[r.month].profit += r.profit;
+  });
+  const monthSales = MONTHS.map((_,i) => Math.round(byMonth[i+1]?.sales || 0));
+  const monthProfit = MONTHS.map((_,i) => Math.round(byMonth[i+1]?.profit || 0));
+  const byCat = {}, byReg = {}, bySeg = {};
+  d.forEach(r => {
+    byCat[r.category] = (byCat[r.category]||0) + r.sales;
+    byReg[r.region] = (byReg[r.region]||0) + r.sales;
+    bySeg[r.segment] = (bySeg[r.segment]||0) + r.sales;
+  });
+
+  document.getElementById('content').innerHTML = `
+    <div class="notif">📌 ${d.length.toLocaleString()} transactions · ${fmt(totalSales)} total revenue · Use sidebar filters to drill down by year, segment, category or region</div>
+    <div class="kpi-grid">
+      ${kpiHTML('blue','💰','Total Revenue',fmt(totalSales),d.length.toLocaleString()+' transactions')}
+      ${kpiHTML('green','📈','Total Profit',fmt(totalProfit),'Margin: '+profitMargin.toFixed(1)+'%')}
+      ${kpiHTML('orange','🛒','Total Orders',totalOrders.toLocaleString(),'Avg '+fmt(avgOrder)+' per order')}
+      ${kpiHTML('purple','📦','Avg Order Value',fmt(avgOrder),'Per unique order')}
+      ${kpiHTML('red','🎯','Profit Margin',profitMargin.toFixed(1)+'%',profitMargin>=15?'✅ Healthy':'⚠️ Below target')}
+    </div>
+    <div class="row2">
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Monthly Revenue vs Profit</div><div class="panel-sub">Full year trend</div></div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="trendChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Sales by Category</div><div class="panel-sub">Revenue share</div></div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="catChart"></canvas></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Sales by Region</div><div class="panel-sub">Geographic distribution</div></div></div>
+        <div class="chart-wrap" style="height:160px"><canvas id="regChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Category Breakdown</div><div class="panel-sub">% of total revenue</div></div></div>
+        ${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([cat,val])=>`
+          <div class="prog-row">
+            <div class="prog-label">${cat}</div>
+            <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${(val/totalSales*100).toFixed(1)}%;background:${CAT_COLORS[cat]||'#4f8ef7'}"></div></div>
+            <div class="prog-val">${(val/totalSales*100).toFixed(1)}%</div>
+          </div>`).join('')}
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Segment Revenue</div><div class="panel-sub">Consumer · Corporate · Home Office</div></div></div>
+        <div class="chart-wrap" style="height:160px"><canvas id="segChart"></canvas></div>
+      </div>
+    </div>`;
+
+  setTimeout(() => {
+    const gc = 'rgba(42,51,82,.5)', tc = '#5a6d95';
+    charts.trend = new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:MONTHS,datasets:[
+      {label:'Revenue',data:monthSales,borderColor:'#4f8ef7',backgroundColor:'rgba(79,142,247,.1)',fill:true,tension:0.4,borderWidth:2,pointRadius:3,pointBackgroundColor:'#4f8ef7'},
+      {label:'Profit',data:monthProfit,borderColor:'#22d3a0',backgroundColor:'rgba(34,211,160,.08)',fill:true,tension:0.4,borderWidth:2,pointRadius:3,pointBackgroundColor:'#22d3a0'}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{size:11},boxWidth:12}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,callback:v=>'$'+v.toLocaleString()}}}}});
+
+    const cl = Object.keys(byCat);
+    charts.cat = new Chart(document.getElementById('catChart'),{type:'doughnut',data:{labels:cl,datasets:[{data:cl.map(c=>Math.round(byCat[c])),backgroundColor:cl.map(c=>CAT_COLORS[c]||'#4f8ef7'),borderColor:'#1a2035',borderWidth:2,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:tc,font:{size:11},boxWidth:10,padding:10}},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)+' ('+pct(ctx.parsed/totalSales)+')'}}}}});
+
+    const rl = Object.keys(byReg).sort();
+    charts.reg = new Chart(document.getElementById('regChart'),{type:'bar',data:{labels:rl,datasets:[{data:rl.map(r=>Math.round(byReg[r])),backgroundColor:rl.map(r=>REG_COLORS[r]||'#4f8ef7'),borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,callback:v=>'$'+v.toLocaleString()}}}}});
+
+    const sl = Object.keys(bySeg);
+    charts.seg = new Chart(document.getElementById('segChart'),{type:'pie',data:{labels:sl,datasets:[{data:sl.map(s=>Math.round(bySeg[s])),backgroundColor:['#4f8ef7','#7b5cf5','#22d3a0'],borderColor:'#1a2035',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:tc,font:{size:10},boxWidth:10,padding:8}},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)+' ('+pct(ctx.parsed/totalSales)+')'}}}}});
+  }, 50);
+}
+
+// ── PRODUCTS ──
+function renderProducts() {
+  const d = FILTERED;
+  const totalSales = d.reduce((s,r) => s+r.sales, 0);
+  const byProd = {};
+  d.forEach(r => {
+    if (!byProd[r.product]) byProd[r.product] = {sales:0,profit:0,qty:0,cat:r.category,sub:r.subCategory};
+    byProd[r.product].sales += r.sales;
+    byProd[r.product].profit += r.profit;
+    byProd[r.product].qty += r.quantity;
+  });
+  const top10 = Object.entries(byProd).sort((a,b)=>b[1].sales-a[1].sales).slice(0,10);
+  const bySub = {};
+  d.forEach(r => { bySub[r.subCategory] = (bySub[r.subCategory]||0)+r.sales; });
+  const subEntries = Object.entries(bySub).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  document.getElementById('content').innerHTML = `
+    <div class="kpi-grid">
+      ${kpiHTML('blue','📦','Unique Products',Object.keys(byProd).length,'Across all categories')}
+      ${kpiHTML('green','🏆','Best Category',Object.entries(d.reduce((a,r)=>{a[r.category]=(a[r.category]||0)+r.sales;return a},{})).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—','Highest revenue')}
+      ${kpiHTML('orange','📈','Avg Profit/Product',fmt(Object.values(byProd).reduce((s,p)=>s+p.profit,0)/Object.keys(byProd).length),'Across all SKUs')}
+      ${kpiHTML('purple','🔢','Total Units Sold',d.reduce((s,r)=>s+r.quantity,0).toLocaleString(),'All orders combined')}
+      ${kpiHTML('red','⚠️','Loss-making SKUs',Object.values(byProd).filter(p=>p.profit<0).length,'Negative profit products')}
+    </div>
+    <div class="row2">
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Top 10 Products by Revenue</div><div class="panel-sub">Ranked by total sales</div></div></div>
+        <div class="table-scroll"><table>
+          <tr><th>#</th><th>Product</th><th>Sub-Category</th><th>Revenue</th><th>Profit</th><th>Units</th><th>Margin</th></tr>
+          ${top10.map(([name,p],i)=>{const m=p.sales?(p.profit/p.sales*100):0;const cls=m>20?'bg':m>0?'by':'br';return`<tr>
+            <td style="color:var(--text3);font-weight:600">${i+1}</td>
+            <td style="color:var(--text);font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</td>
+            <td><span class="badge bb">${p.sub}</span></td>
+            <td style="color:var(--accent)">${fmt(p.sales)}</td>
+            <td style="color:${p.profit>=0?'var(--green)':'var(--red)'}">${fmt(p.profit)}</td>
+            <td>${p.qty.toLocaleString()}</td>
+            <td><span class="badge ${cls}">${m.toFixed(1)}%</span></td>
+          </tr>`}).join('')}
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Revenue by Sub-Category</div><div class="panel-sub">Top 8 sub-categories</div></div></div>
+        <div class="chart-wrap" style="height:280px"><canvas id="subChart"></canvas></div>
+      </div>
+    </div>`;
+
+  setTimeout(()=>{
+    charts.sub = new Chart(document.getElementById('subChart'),{type:'bar',data:{labels:subEntries.map(e=>e[0]),datasets:[{data:subEntries.map(e=>Math.round(e[1])),backgroundColor:'rgba(79,142,247,.75)',borderRadius:4,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}},scales:{x:{grid:{color:'rgba(42,51,82,.5)'},ticks:{color:'#5a6d95',callback:v=>'$'+v.toLocaleString()}},y:{grid:{display:false},ticks:{color:'#8a9cc4',font:{size:11}}}}}});
+  },50);
+}
+
+// ── REGIONS ──
+function renderRegions() {
+  const d = FILTERED;
+  const byReg = {};
+  d.forEach(r => {
+    if (!byReg[r.region]) byReg[r.region] = {sales:0,profit:0,orders:new Set()};
+    byReg[r.region].sales += r.sales;
+    byReg[r.region].profit += r.profit;
+    byReg[r.region].orders.add(r.orderId);
+  });
+  const totalSales = d.reduce((s,r)=>s+r.sales,0);
+  const regEntries = Object.entries(byReg).sort((a,b)=>b[1].sales-a[1].sales);
+  const byState = {};
+  d.forEach(r=>{ byState[r.state]=(byState[r.state]||0)+r.sales; });
+  const topStates = Object.entries(byState).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  document.getElementById('content').innerHTML = `
+    <div class="kpi-grid">
+      ${regEntries.slice(0,4).map(([reg,v],i)=>{const cols=['blue','green','orange','red'],icons=['🌊','🏙️','🌾','🌴'];return kpiHTML(cols[i],icons[i],reg+' Region',fmt(v.sales),v.orders.size+' orders · '+(v.profit/v.sales*100).toFixed(1)+'% margin')}).join('')}
+      ${regEntries.length<4?kpiHTML('purple','📍','Regions Active',regEntries.length,'Unique geographic regions'):''}
+    </div>
+    <div class="row2">
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Region Performance</div><div class="panel-sub">Revenue vs profit comparison</div></div></div>
+        <div class="chart-wrap" style="height:200px"><canvas id="regTrendChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div><div class="panel-title">Revenue Share by Region</div><div class="panel-sub">Proportion of total sales</div></div></div>
+        ${regEntries.map(([reg,v])=>`
+          <div class="prog-row">
+            <div class="prog-label">${reg}</div>
+            <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${(v.sales/totalSales*100).toFixed(1)}%;background:${REG_COLORS[reg]||'#4f8ef7'}"></div></div>
+            <div class="prog-val">${(v.sales/totalSales*100).toFixed(1)}%</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div><div class="panel-title">Top States by Revenue</div><div class="panel-sub">State-level breakdown</div></div></div>
+      <div class="chart-wrap" style="height:180px"><canvas id="stateChart"></canvas></div>
+    </div>`;
+
+  setTimeout(()=>{
+    const gc='rgba(42,51,82,.5)',tc='#5a6d95';
+    const rl=regEntries.map(e=>e[0]);
+    charts.regTrend=new Chart(document.getElementById('regTrendChart'),{type:'bar',data:{labels:rl,datasets:[{label:'Revenue',data:rl.map(r=>Math.round(byReg[r].sales)),backgroundColor:rl.map(r=>REG_COLORS[r]||'#4f8ef7'),borderRadius:4},{label:'Profit',data:rl.map(r=>Math.round(byReg[r].profit)),backgroundColor:'rgba(34,211,160,.3)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{size:10},boxWidth:10}}},scales:{x:{grid:{display:false},ticks:{color:tc}},y:{grid:{color:gc},ticks:{color:tc,callback:v=>'$'+v.toLocaleString()}}}}});
+    charts.state=new Chart(document.getElementById('stateChart'),{type:'bar',data:{labels:topStates.map(e=>e[0]),datasets:[{data:topStates.map(e=>Math.round(e[1])),backgroundColor:'rgba(123,92,245,.7)',borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,callback:v=>'$'+v.toLocaleString()}}}}});
+  },50);
+}
+
+// ── RECORDS (FULL CRUD) ──
+function getTableData() {
+  let rows = [...FILTERED];
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    rows = rows.filter(r =>
+      r.product.toLowerCase().includes(q) ||
+      r.orderId.toLowerCase().includes(q) ||
+      r.region.toLowerCase().includes(q) ||
+      r.category.toLowerCase().includes(q) ||
+      r.segment.toLowerCase().includes(q) ||
+      r.state.toLowerCase().includes(q) ||
+      r.subCategory.toLowerCase().includes(q)
+    );
+  }
+  if (tableFilter !== 'all') {
+    if (tableFilter === 'profit') rows = rows.filter(r => r.profit > 0);
+    if (tableFilter === 'loss') rows = rows.filter(r => r.profit <= 0);
+    if (tableFilter === 'discounted') rows = rows.filter(r => r.discount > 0);
+  }
+  if (sortCol) {
+    rows.sort((a, b) => {
+      const av = a[sortCol], bv = b[sortCol];
+      if (typeof av === 'string') return sortDir==='asc'?av.localeCompare(bv):bv.localeCompare(av);
+      return sortDir === 'asc' ? av - bv : bv - av;
+    });
+  }
+  return rows;
+}
+
+function renderRecords() {
+  const allRows = getTableData();
+  const totalPages = Math.ceil(allRows.length / PAGE_SIZE);
+  const pageRows = allRows.slice((currentPageNum-1)*PAGE_SIZE, currentPageNum*PAGE_SIZE);
+  const cols = ['orderId','date','segment','region','category','subCategory','product','sales','quantity','discount','profit'];
+  const colLabels = {orderId:'Order ID',date:'Date',segment:'Segment',region:'Region',category:'Category',subCategory:'Sub-Cat',product:'Product',sales:'Sales',quantity:'Qty',discount:'Disc.',profit:'Profit'};
+
+  document.getElementById('content').innerHTML = `
+    <div class="panel">
+      <div class="table-toolbar">
+        <input class="search-input" placeholder="🔍 Search products, regions, categories..." value="${searchQuery}" oninput="searchQuery=this.value;currentPageNum=1;renderRecords()">
+        <select class="filter-select" onchange="tableFilter=this.value;currentPageNum=1;renderRecords()">
+          <option value="all" ${tableFilter==='all'?'selected':''}>All Records</option>
+          <option value="profit" ${tableFilter==='profit'?'selected':''}>Profitable Only</option>
+          <option value="loss" ${tableFilter==='loss'?'selected':''}>Loss-making</option>
+          <option value="discounted" ${tableFilter==='discounted'?'selected':''}>Discounted</option>
+        </select>
+        <span style="font-size:12px;color:var(--text3);margin-left:4px">${allRows.length.toLocaleString()} results</span>
+        <button class="btn btn-success" style="margin-left:auto" onclick="openAddModal()">+ Add Record</button>
+        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export</button>
+      </div>
+      <div class="table-scroll"><table>
+        <tr>${cols.map(c=>`<th class="${sortCol===c?(sortDir==='asc'?'sort-asc':'sort-desc'):''}" onclick="toggleSort('${c}')">${colLabels[c]}</th>`).join('')}<th>Actions</th></tr>
+        ${pageRows.length === 0 ? `<tr><td colspan="${cols.length+1}" style="text-align:center;color:var(--text3);padding:24px">No records match your search</td></tr>` :
+        pageRows.map(r=>{const cls=r.profit>0?'bg':'br';return`<tr>
+          <td style="color:var(--text3);font-size:11px;white-space:nowrap">${r.orderId}</td>
+          <td style="white-space:nowrap">${r.date}</td>
+          <td>${r.segment}</td>
+          <td><span style="color:${REG_COLORS[r.region]||'var(--accent)'}">${r.region}</span></td>
+          <td><span class="badge bb">${r.category}</span></td>
+          <td style="color:var(--text3);white-space:nowrap">${r.subCategory}</td>
+          <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)" title="${r.product}">${r.product}</td>
+          <td style="color:var(--accent);white-space:nowrap">${fmt(r.sales)}</td>
+          <td>${r.quantity}</td>
+          <td>${r.discount>0?(r.discount*100).toFixed(0)+'%':'—'}</td>
+          <td><span class="badge ${cls}">${fmt(r.profit)}</span></td>
+          <td style="white-space:nowrap">
+            <button class="action-btn" onclick="openEditModal(${r._id})" title="Edit">✏️</button>
+            <button class="action-btn" onclick="openDeleteModal(${r._id})" title="Delete">🗑️</button>
+          </td>
+        </tr>`}).join('')}
+      </table></div>
+      <div class="pagination">
+        <span class="page-info">Page ${currentPageNum} of ${totalPages||1} · ${allRows.length.toLocaleString()} records</span>
+        <button class="page-btn" onclick="goPage(${currentPageNum-1})" ${currentPageNum<=1?'disabled':''}>‹</button>
+        ${Array.from({length:Math.min(5,totalPages)},(_,i)=>{
+          let p=i+1;
+          if(totalPages>5){if(currentPageNum<=3)p=i+1;else if(currentPageNum>=totalPages-2)p=totalPages-4+i;else p=currentPageNum-2+i;}
+          return`<button class="page-btn ${p===currentPageNum?'active':''}" onclick="goPage(${p})">${p}</button>`;
+        }).join('')}
+        <button class="page-btn" onclick="goPage(${currentPageNum+1})" ${currentPageNum>=totalPages?'disabled':''}>›</button>
+      </div>
+    </div>`;
+}
+
+function goPage(p) {
+  const allRows = getTableData();
+  const total = Math.ceil(allRows.length / PAGE_SIZE);
+  if (p < 1 || p > total) return;
+  currentPageNum = p;
+  renderRecords();
+}
+
+function toggleSort(col) {
+  if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortCol = col; sortDir = 'asc'; }
+  currentPageNum = 1;
+  renderRecords();
+}
+
+// ── ADD RECORD ──
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = 'Add New Record';
+  document.getElementById('modalSub').textContent = 'This record will appear instantly in all charts and KPIs';
+  document.getElementById('modalBody').innerHTML = formHTML(null);
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function formHTML(r) {
+  return `
+  <div class="form-grid">
+    <div class="form-group">
+      <label class="form-label">Date (MM/DD/YYYY)</label>
+      <input class="form-input" id="f_date" value="${r?r.date:'04/16/2025'}" placeholder="04/16/2025">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Segment</label>
+      <select class="form-input" id="f_segment">
+        ${['Consumer','Corporate','Home Office'].map(s=>`<option ${r&&r.segment===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Region</label>
+      <select class="form-input" id="f_region">
+        ${['West','East','Central','South'].map(s=>`<option ${r&&r.region===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">State</label>
+      <input class="form-input" id="f_state" value="${r?r.state:'California'}" placeholder="California">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-input" id="f_category">
+        ${['Furniture','Technology','Office Supplies'].map(s=>`<option ${r&&r.category===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sub-Category</label>
+      <input class="form-input" id="f_sub" value="${r?r.subCategory:'Chairs'}" placeholder="e.g. Chairs">
+    </div>
+    <div class="form-group full">
+      <label class="form-label">Product Name</label>
+      <input class="form-input" id="f_product" value="${r?r.product:''}" placeholder="e.g. HON 5400 Series Chair">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sales ($)</label>
+      <input class="form-input" id="f_sales" type="number" min="0" step="0.01" value="${r?r.sales.toFixed(2):''}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quantity</label>
+      <input class="form-input" id="f_qty" type="number" min="1" value="${r?r.quantity:'1'}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Discount (0 to 1)</label>
+      <input class="form-input" id="f_disc" type="number" min="0" max="1" step="0.05" value="${r?r.discount:'0'}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Profit ($)</label>
+      <input class="form-input" id="f_profit" type="number" step="0.01" value="${r?r.profit.toFixed(2):''}">
+    </div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveRecord(${r?r._id:'null'})">${r?'Save Changes':'Add Record'}</button>
+  </div>`;
+}
+
+// ── Change 4: CRUD functions updated to call the API ──
+
+async function saveRecord(id) {
+  const product = document.getElementById('f_product').value.trim();
+  const sales   = parseFloat(document.getElementById('f_sales').value);
+  if (!product || isNaN(sales) || sales <= 0) {
+    alert('Please fill in Product Name and a valid Sales amount.'); return;
+  }
+
+  const payload = {
+    date: document.getElementById('f_date').value.trim(),
+    segment: document.getElementById('f_segment').value,
+    region: document.getElementById('f_region').value,
+    state: document.getElementById('f_state').value.trim(),
+    category: document.getElementById('f_category').value,
+    subCategory: document.getElementById('f_sub').value.trim(),
+    product, sales,
+    quantity: parseInt(document.getElementById('f_qty').value) || 1,
+    discount: parseFloat(document.getElementById('f_disc').value) || 0,
+    profit: parseFloat(document.getElementById('f_profit').value) || 0
+  };
+
+  if (id !== null) {
+    const rec = ALL_DATA.find(r => r._id === id);
+    await fetch(`${API}/records/${rec._id}`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    showToast('✅ Record updated');
+  } else {
+    await fetch(`${API}/records`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    showToast('✅ Record added');
+  }
+
+  closeModal();
+  fetchFromAPI();
+}
+
+// ── EDIT ──
+function openEditModal(id) {
+  const r = ALL_DATA.find(rec=>rec._id===id);
+  if (!r) return;
+  document.getElementById('modalTitle').textContent = 'Edit Record';
+  document.getElementById('modalSub').textContent = r.orderId + ' · ' + r.product;
+  document.getElementById('modalBody').innerHTML = formHTML(r);
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+// ── DELETE ──
+function openDeleteModal(id) {
+  const r = ALL_DATA.find(rec=>rec._id===id);
+  if (!r) return;
+  document.getElementById('modalTitle').textContent = 'Delete Record';
+  document.getElementById('modalSub').textContent = 'This action cannot be undone';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="delete-confirm">
+      <div style="font-weight:600;color:var(--text);margin-bottom:6px">Are you sure you want to delete this record?</div>
+      <div style="color:var(--text3);line-height:1.7">${r.orderId} · ${r.product}<br>${r.date} · ${fmt(r.sales)} sales · ${fmt(r.profit)} profit</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete(${id})">Delete Record</button>
+    </div>`;
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+async function confirmDelete(id) {
+  const rec = ALL_DATA.find(r => r._id === id);
+  await fetch(`${API}/records/${rec._id}`, { method: 'DELETE' });
+  closeModal();
+  showToast('🗑️ Record deleted');
+  fetchFromAPI();
+}
+
+function closeModal(event) {
+  if (event && event.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+
+// ── EXPORT CSV (Change 4) ──
+function exportCSV() {
+  const yr  = document.getElementById('yearFilter').value;
+  const seg = document.getElementById('segFilter').value;
+  const cat = document.getElementById('catFilter').value;
+  const reg = document.getElementById('regFilter').value;
+  const params = new URLSearchParams({year:yr, segment:seg, category:cat, region:reg});
+  window.open(`${API}/export?${params}`, '_blank');
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#1f2640;border:1px solid #3a4a6e;border-radius:10px;padding:12px 18px;font-size:13px;color:#e8edf8;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.4);transition:opacity .3s';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),300); }, 2500);
+}
+</script>
+</body>
+</html>
